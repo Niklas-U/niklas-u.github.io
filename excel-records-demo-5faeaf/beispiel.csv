@@ -1,0 +1,6 @@
+SKU,Item_EN,Item_DE,Opening,Received,Shipped,OpenOrders,ReorderPoint
+ST-101,Packing boxes,Versandkartons,24,12,15,4,10
+ST-102,Label rolls,Etikettenrollen,18,0,10,6,5
+ST-103,Padded mailers,Polstertaschen,30,10,18,7,12
+ST-104,Paper tape,Papierklebeband,12,0,9,5,4
+ST-105,Document sleeves,Lieferscheintaschen,20,8,6,0,8
