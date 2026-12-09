@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex, nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; media-src 'self' data: blob:; form-action 'none'; base-uri 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock and orders</title>
+<style>
+:root { color-scheme: light; --ink:#132a24; --muted:#4b6258; --line:#dce7df; --paper:#fff; --canvas:#f3f7f3; --green:#165642; --wash:#e6f3eb; --amber:#854215; --sand:#fff0dd; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; color:var(--ink); background:var(--canvas); font:1rem/1.5 system-ui,sans-serif; }
+button,input,select { font:inherit; }
+button { cursor:pointer; }
+:focus-visible { outline:3px solid #337db8; outline-offset:3px; }
+.wrap { max-width:1100px; margin:auto; padding-inline:24px; }
+.top { background:white; border-bottom:1px solid var(--line); }
+.top .wrap { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:64px; }
+.demo { display:inline-flex; align-items:center; gap:8px; padding:6px 11px; border-radius:8px; background:var(--wash); color:var(--green); font-size:.84rem; font-weight:750; }
+.demo i { display:block; width:9px; height:1px; background:currentColor; opacity:.7; }
+.languages { display:flex; align-items:center; gap:3px; color:var(--muted); font-size:.88rem; font-weight:700; }
+.languages button { min-width:42px; min-height:44px; padding:4px 8px; border:0; border-radius:7px; color:var(--green); background:transparent; }
+.languages button[aria-pressed=true] { background:var(--wash); }
+main.wrap { padding-top:34px; padding-bottom:40px; }
+h1,h2,p { margin:0; }
+h1 { font-size:clamp(2rem,5vw,3.55rem); line-height:1.04; letter-spacing:-.052em; }
+h2 { font-size:1.29rem; line-height:1.25; letter-spacing:-.024em; }
+.intro { margin-top:10px; color:var(--muted); }
+.views { display:flex; flex-wrap:wrap; gap:7px; margin:23px 0 17px; padding:0 0 10px; border-bottom:1px solid var(--line); }
+.views button,.filters button { min-height:44px; padding:8px 13px; border:1px solid transparent; border-radius:8px; color:var(--muted); background:transparent; font-weight:680; }
+.views button:hover,.filters button:hover { background:#edf4ee; }
+.views button[aria-pressed=true],.filters button[aria-pressed=true] { border-color:#c8e1d3; background:var(--wash); color:var(--green); }
+.kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+.kpi,.panel { background:var(--paper); border:1px solid var(--line); border-radius:14px; }
+.kpi { padding:13px 15px; border-top:3px solid #52937b; }
+.kpi:last-child { border-top-color:#bd7639; }
+.kpi strong { display:block; font-size:clamp(1.35rem,4vw,2.1rem); line-height:1.1; font-variant-numeric:tabular-nums; letter-spacing:-.05em; }
+.kpi span { display:block; margin-top:4px; color:var(--muted); font-size:.83rem; font-weight:650; }
+.panel { overflow:hidden; box-shadow:0 9px 24px #18352a08; }
+.panel-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:17px 19px 13px; }
+.count,.hint,.table-note,.fine { color:var(--muted); font-size:.86rem; }
+.count { margin-top:3px; }
+.actions,.filters { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.cta,.secondary { min-height:44px; padding:8px 13px; border:1px solid var(--green); border-radius:8px; background:var(--green); color:white; font-weight:720; }
+.cta:hover { background:#104534; }
+.secondary { background:white; color:var(--green); }
+.secondary:hover { background:var(--wash); }
+.table-wrap { overflow-x:auto; scrollbar-color:#91aa9b #eef4ef; }
+.table-wrap:focus-visible { outline-offset:-3px; }
+table { width:100%; min-width:715px; border-collapse:collapse; text-align:left; font-size:.89rem; }
+th,td { padding:11px 13px; border-top:1px solid var(--line); }
+th:first-child,td:first-child { padding-left:19px; }
+th:last-child,td:last-child { padding-right:19px; }
+thead th { background:#edf4ee; color:#354e42; font-size:.8rem; font-weight:740; }
+tbody th { font: .81rem ui-monospace,monospace; color:var(--muted); white-space:nowrap; }
+tbody tr:nth-child(even) { background:#f9fbf9; }
+.num { text-align:right; font-variant-numeric:tabular-nums; }
+.available { font-weight:780; }
+.negative { color:#9b331e; }
+.pill { display:inline-block; padding:3px 8px; border-radius:6px; background:var(--wash); color:var(--green); font-size:.78rem; font-weight:750; white-space:nowrap; }
+.pill.warning { background:var(--sand); color:var(--amber); }
+.table-note { padding:12px 19px; border-top:1px solid var(--line); }
+.scroll-hint { display:none; padding:0 19px 8px; }
+.edit { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:18px; }
+.pad { padding:19px; }
+.pad>.hint,.pad>.fine { margin-top:6px; }
+.fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:15px; }
+.field { display:grid; align-content:start; gap:4px; }
+.field:first-child { grid-column:1/-1; }
+label { font-size:.89rem; font-weight:700; }
+input,select { width:100%; min-width:0; min-height:44px; padding:8px 10px; border:1px solid #aebfb4; border-radius:8px; color:var(--ink); background:white; }
+input[aria-invalid=true] { border-color:#9b331e; }
+.save { margin-top:15px; }
+.feedback { margin-top:8px; color:var(--green); font-size:.91rem; font-weight:640; }
+.feedback.error { color:#9b331e; }
+.preview { align-self:start; background:#f8fbf8; }
+.preview dl { margin:14px 0 0; }
+.preview dl div { display:grid; grid-template-columns:1fr auto; align-items:center; gap:10px; padding:11px 0; border-top:1px solid var(--line); }
+.preview dt { font-weight:650; }
+.preview dd { margin:0; text-align:right; font-weight:760; font-variant-numeric:tabular-nums; }
+.code-actions { margin:14px 0; }
+pre { max-height:430px; overflow:auto; margin:0; padding:15px; border-radius:9px; background:#142b25; color:#e7f4ec; font: .82rem/1.55 ui-monospace,monospace; tab-size:4; }
+@media (max-width:780px) { .scroll-hint { display:block; } .edit { grid-template-columns:1fr; } }
+@media (max-width:480px) { .wrap { padding-inline:14px; } main.wrap { padding-top:22px; } .views { margin-top:17px; } .kpis { gap:6px; } .kpi { padding:10px 8px; } .kpi span { font-size:.76rem; } .panel-head,.pad { padding-inline:13px; } .scroll-hint,.table-note { padding-inline:13px; } .views button,.filters button { padding-inline:9px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="demo"><span>Demo</span><i aria-hidden="true"></i><span data-text="sample">sample data</span></div>
+    <div class="languages" role="group" data-aria="language">
+      <button type="button" data-lang="de" lang="de" aria-label="Deutsch" aria-pressed="false">DE</button><span aria-hidden="true">|</span><button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <h1 data-text="title">Stock and orders</h1>
+  <p class="intro" data-text="intro">See what is available, track open orders and spot when to reorder.</p>
+  <nav class="views" data-aria="views">
+    <button type="button" data-view="overview" data-text="overview" aria-controls="overview" aria-pressed="true">Overview</button>
+    <button type="button" data-view="edit" data-text="edit" aria-controls="edit" aria-pressed="false">Edit records</button>
+    <button type="button" data-view="code" data-text="code" aria-controls="code" aria-pressed="false">Excel VBA</button>
+  </nav>
+
+  <section id="overview" data-page aria-labelledby="stock-heading">
+    <div class="kpis">
+      <div class="kpi"><strong id="metric-stock"></strong><span data-text="onHand"></span></div>
+      <div class="kpi"><strong id="metric-open"></strong><span data-text="open"></span></div>
+      <div class="kpi"><strong id="metric-reorder"></strong><span data-text="reorderCount"></span></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2 id="stock-heading" data-text="stockList"></h2><p id="record-count" class="count" role="status"></p></div>
+        <div class="actions">
+          <div class="filters" role="group" data-aria="filter">
+            <button type="button" data-filter="all" data-text="all" aria-pressed="true"></button>
+            <button type="button" data-filter="reorder" data-text="needs" aria-pressed="false"></button>
+          </div>
+          <button type="button" class="cta" id="download" data-text="download"></button>
+        </div>
+      </div>
+      <p class="hint scroll-hint" data-text="scroll"></p>
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="stock-heading">
+        <table>
+          <thead><tr><th scope="col" data-text="sku"></th><th scope="col" data-text="item"></th><th scope="col" class="num" data-text="onHand"></th><th scope="col" class="num" data-text="open"></th><th scope="col" class="num" data-text="available"></th><th scope="col" class="num" data-text="min"></th><th scope="col" data-text="state"></th></tr></thead>
+          <tbody id="stock-rows"></tbody>
+        </table>
+      </div>
+      <p class="table-note" data-text="stockNote"></p>
+    </div>
+  </section>
+
+  <section id="edit" class="edit" data-page aria-labelledby="edit-heading" hidden>
+    <form class="panel pad" id="record-form" novalidate>
+      <h2 id="edit-heading" data-text="editTitle"></h2>
+      <p class="hint" data-text="editHint"></p>
+      <div class="fields">
+        <div class="field"><label for="record" data-text="record"></label><select id="record"></select></div>
+        <div class="field"><label for="opening" data-text="opening"></label><input id="opening" type="number" min="0" max="9999" step="1" inputmode="numeric" required></div>
+        <div class="field"><label for="received" data-text="received"></label><input id="received" type="number" min="0" max="9999" step="1" inputmode="numeric" required></div>
+        <div class="field"><label for="shipped" data-text="shipped"></label><input id="shipped" type="number" min="0" max="9999" step="1" inputmode="numeric" required></div>
+        <div class="field"><label for="open" data-text="open"></label><input id="open" type="number" min="0" max="9999" step="1" inputmode="numeric" required></div>
+        <div class="field"><label for="min" data-text="min"></label><input id="min" type="number" min="0" max="9999" step="1" inputmode="numeric" required></div>
+      </div>
+      <button type="submit" class="cta save" data-text="save"></button>
+      <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+    </form>
+    <aside class="panel pad preview" aria-labelledby="preview-heading">
+      <h2 id="preview-heading" data-text="preview"></h2>
+      <p id="preview-note" class="hint"></p>
+      <dl>
+        <div><dt data-text="onHand"></dt><dd id="preview-stock"></dd></div>
+        <div><dt data-text="available"></dt><dd id="preview-available"></dd></div>
+        <div><dt data-text="state"></dt><dd id="preview-state"></dd></div>
+      </dl>
+    </aside>
+  </section>
+
+  <section id="code" class="panel pad" data-page data-aria="code" hidden>
+    <p data-text="codeIntro"></p>
+    <p class="fine" data-text="codeGuide"></p>
+    <div class="actions code-actions">
+      <button type="button" class="secondary" id="download-sample" data-text="sampleDownload"></button>
+      <button type="button" class="secondary" id="download-vba" data-text="vbaDownload"></button>
+    </div>
+    <pre tabindex="0" role="region" data-aria="source"><code id="code-text"></code></pre>
+  </section>
+</main>
+<script type="text/plain" id="vba-source">
+Attribute VB_Name = "RecordDemo"
+Option Explicit
+
+Public Sub BuildRecordDemo()
+    Dim source As Worksheet, records As Worksheet, summary As Worksheet
+    Dim result As Workbook, inventory As ListObject
+    Dim headers As Variant, quantity As Variant
+    Dim lastRow As Long, rowIndex As Long, columnIndex As Long
+
+    On Error GoTo Failed
+    Set source = ActiveSheet
+    headers = Split("SKU,Item_EN,Item_DE,Opening,Received,Shipped,OpenOrders,ReorderPoint", ",")
+    For columnIndex = 1 To 8
+        If CStr(source.Cells(1, columnIndex).Value2) <> headers(columnIndex - 1) Then GoTo InvalidInput
+    Next columnIndex
+    lastRow = source.Cells(source.Rows.Count, 1).End(xlUp).Row
+    If lastRow < 2 Then GoTo InvalidInput
+    For rowIndex = 2 To lastRow
+        For columnIndex = 1 To 3
+            If Len(Trim$(CStr(source.Cells(rowIndex, columnIndex).Value2))) = 0 Then GoTo InvalidInput
+        Next columnIndex
+        For columnIndex = 4 To 8
+            quantity = source.Cells(rowIndex, columnIndex).Value2
+            If VarType(quantity) <> vbDouble Then GoTo InvalidInput
+            If quantity < 0 Or quantity > 9999 Or quantity <> Fix(quantity) Then GoTo InvalidInput
+        Next columnIndex
+        If source.Cells(rowIndex, 6).Value2 > source.Cells(rowIndex, 4).Value2 + source.Cells(rowIndex, 5).Value2 Then GoTo InvalidInput
+    Next rowIndex
+
+    Set result = Workbooks.Add(xlWBATWorksheet)
+    Set records = result.Worksheets(1)
+    records.Name = "Records"
+    records.Columns("A:C").NumberFormat = "@"
+    records.Range("A1:H" & lastRow).Value2 = source.Range("A1:H" & lastRow).Value2
+    records.Range("I1").Value = "On hand"
+    records.Range("J1").Value = "Available"
+    records.Range("K1").Value = "Status"
+    Set inventory = records.ListObjects.Add(xlSrcRange, records.Range("A1:K" & lastRow), , xlYes)
+    inventory.Name = "Inventory"
+    inventory.TableStyle = "TableStyleMedium4"
+    inventory.ListColumns(9).DataBodyRange.FormulaR1C1 = "=RC[-5]+RC[-4]-RC[-3]"
+    inventory.ListColumns(10).DataBodyRange.FormulaR1C1 = "=RC[-1]-RC[-3]"
+    inventory.ListColumns(11).DataBodyRange.FormulaR1C1 = "=IF(RC[-1]<=RC[-3],""Reorder"",""OK"")"
+
+    With records.Range("D2:F" & lastRow).Validation
+        .Add Type:=xlValidateCustom, AlertStyle:=xlValidAlertStop, _
+            Formula1:="=ISNUMBER(D2)*(D2=INT(D2))*(D2>=0)*(D2<=9999)*($F2<=$D2+$E2)"
+        .IgnoreBlank = False
+        .ErrorMessage = "Enter a whole number from 0 to 9999. Shipped units cannot exceed opening stock plus receipts."
+        .ShowError = True
+    End With
+    With records.Range("G2:H" & lastRow).Validation
+        .Add Type:=xlValidateWholeNumber, AlertStyle:=xlValidAlertStop, _
+            Operator:=xlBetween, Formula1:="0", Formula2:="9999"
+        .IgnoreBlank = False
+        .ErrorMessage = "Enter a whole number from 0 to 9999."
+        .ShowError = True
+    End With
+    records.Columns("A:K").AutoFit
+
+    Set summary = result.Worksheets.Add(Before:=records)
+    summary.Name = "Summary"
+    summary.Range("A1").Value = "Stock and orders"
+    summary.Range("A3").Value = "On hand"
+    summary.Range("A4").Value = "Open orders"
+    summary.Range("A5").Value = "Items to reorder"
+    summary.Range("B3").Formula = "=SUM(Inventory[On hand])"
+    summary.Range("B4").Formula = "=SUM(Inventory[OpenOrders])"
+    summary.Range("B5").Formula = "=COUNTIF(Inventory[Status],""Reorder"")"
+    summary.Range("A1:B1").Font.Bold = True
+    summary.Range("A1:B1").Interior.Color = RGB(218, 237, 225)
+    summary.Range("B3:B5").Font.Bold = True
+    summary.Columns("A:B").AutoFit
+    summary.Activate
+    Exit Sub
+
+InvalidInput:
+    MsgBox "Select the imported sample sheet with eight expected columns and valid quantities.", vbExclamation
+    Exit Sub
+Failed:
+    MsgBox "The sample workbook could not be completed. " & Err.Description, vbExclamation
+End Sub
+</script>
+<script>
+'use strict';
+const text = {
+  en: {
+    sample:'sample data', language:'Language', title:'Stock and orders', intro:'See what is available, track open orders and spot when to reorder.', views:'Workbook views', overview:'Overview', edit:'Edit records', code:'Excel VBA',
+    onHand:'On hand', open:'Open orders', reorderCount:'Items to reorder', stockList:'Stock list', filter:'Stock filter', all:'All records', needs:'Needs reorder', download:'Download CSV', scroll:'Scroll sideways to see every column.',
+    sku:'SKU', item:'Item', available:'Available', min:'Reorder point', state:'Status', stockNote:'Available stock is on-hand stock minus open orders. Reorder when available stock reaches or falls below the reorder point.',
+    count:'{shown} of {total} records', empty:'No items need reordering.', reorder:'Reorder', ok:'OK', editTitle:'Edit a stock record', editHint:'Choose an item and enter quantities in whole units.', record:'Record', opening:'Opening stock', received:'Received', shipped:'Shipped', save:'Save changes',
+    preview:'Calculation preview', previewNote:'On hand = opening + received − shipped. Available = on hand − open orders.', previewInvalid:'Enter valid quantities to see the calculation.', pending:'Pending', saved:'Record saved. The overview has been updated.', invalid:'Enter a whole number from 0 to 9,999.', overship:'Shipped units must be at most opening stock plus received units.',
+    codeIntro:'The sample CSV contains the starting quantities for five stock items. The macro uses these rows to build a workbook with an editable table and a stock summary.',
+    codeGuide:'In desktop Excel, import beispiel.csv using a comma separator. Import makro.bas in the VBA editor, select the sample worksheet and run BuildRecordDemo.',
+    sampleDownload:'Download sample CSV', vbaDownload:'Download VBA', source:'VBA source code'
+  },
+  de: {
+    sample:'Beispieldaten', language:'Sprache', title:'Bestand und Bestellungen', intro:'Verfügbaren Bestand prüfen, offene Bestellungen sehen und rechtzeitig nachbestellen.', views:'Ansichten der Arbeitsmappe', overview:'Übersicht', edit:'Datensätze bearbeiten', code:'Excel VBA',
+    onHand:'Lagerbestand', open:'Offene Bestellungen', reorderCount:'Artikel zum Nachbestellen', stockList:'Bestandsliste', filter:'Bestandsfilter', all:'Alle Datensätze', needs:'Nachbestellung nötig', download:'CSV herunterladen', scroll:'Seitlich scrollen, um alle Spalten zu sehen.',
+    sku:'Artikelnummer', item:'Artikel', available:'Verfügbar', min:'Meldebestand', state:'Status', stockNote:'Verfügbar ist der Lagerbestand abzüglich offener Bestellungen. Nachbestellen, sobald der verfügbare Bestand den Meldebestand erreicht oder unterschreitet.',
+    count:'{shown} von {total} Datensätzen', empty:'Für alle Artikel ist ausreichend Bestand verfügbar.', reorder:'Nachbestellen', ok:'Ausreichend', editTitle:'Bestandsdatensatz bearbeiten', editHint:'Artikel auswählen und Mengen in ganzen Einheiten eingeben.', record:'Datensatz', opening:'Anfangsbestand', received:'Wareneingang', shipped:'Warenausgang', save:'Änderungen speichern',
+    preview:'Berechnungsvorschau', previewNote:'Lagerbestand = Anfangsbestand + Wareneingang − Warenausgang. Verfügbar = Lagerbestand − offene Bestellungen.', previewInvalid:'Gültige Mengen eingeben, um die Berechnung zu sehen.', pending:'Ausstehend', saved:'Datensatz gespeichert. Die Übersicht wurde aktualisiert.', invalid:'Eine ganze Zahl von 0 bis 9.999 eingeben.', overship:'Der Warenausgang darf die Summe aus Anfangsbestand und Wareneingang nicht überschreiten.',
+    codeIntro:'Die Beispiel-CSV enthält die Ausgangsmengen für fünf Lagerartikel. Das Makro erstellt daraus eine Arbeitsmappe mit einer bearbeitbaren Tabelle und einer Bestandsübersicht.',
+    codeGuide:'In Desktop-Excel beispiel.csv mit Komma als Trennzeichen importieren. Im VBA-Editor makro.bas importieren, das Beispielblatt auswählen und BuildRecordDemo ausführen.',
+    sampleDownload:'Beispiel-CSV herunterladen', vbaDownload:'VBA herunterladen', source:'VBA-Quellcode'
+  }
+};
+
+const seed = [
+  ['ST-101','Packing boxes','Versandkartons',24,12,15,4,10],
+  ['ST-102','Label rolls','Etikettenrollen',18,0,10,6,5],
+  ['ST-103','Padded mailers','Polstertaschen',30,10,18,7,12],
+  ['ST-104','Paper tape','Papierklebeband',12,0,9,5,4],
+  ['ST-105','Document sleeves','Lieferscheintaschen',20,8,6,0,8]
+];
+const records = seed.map(([sku,en,de,opening,received,shipped,open,min]) => ({sku,en,de,opening,received,shipped,open,min}));
+const quantityKeys = ['opening','received','shipped','open','min'];
+const byId = id => document.getElementById(id);
+const picker = byId('record');
+const fields = quantityKeys.map(byId);
+const source = byId('vba-source').textContent.trim() + '\n';
+let language = 'en';
+let filter = 'all';
+let selected = 1;
+let message = '';
+
+const t = key => text[language][key];
+const format = value => new Intl.NumberFormat(language === 'de' ? 'de-DE' : 'en-US').format(value);
+const label = record => record[language];
+
+function calculate(record) {
+  const onHand = record.opening + record.received - record.shipped;
+  const available = onHand - record.open;
+  return {onHand, available, reorder:available <= record.min};
+}
+
+function stockStatus(reorder) {
+  const badge = document.createElement('span');
+  badge.className = reorder ? 'pill warning' : 'pill';
+  badge.textContent = t(reorder ? 'reorder' : 'ok');
+  return badge;
+}
+
+function renderOverview() {
+  const results = records.map(record => ({record, ...calculate(record)}));
+  const flagged = results.filter(result => result.reorder);
+  const visible = filter === 'all' ? results : flagged;
+  byId('metric-stock').textContent = format(results.reduce((sum, item) => sum + item.onHand, 0));
+  byId('metric-open').textContent = format(records.reduce((sum, record) => sum + record.open, 0));
+  byId('metric-reorder').textContent = format(flagged.length);
+  byId('record-count').textContent = t('count').replace('{shown}', format(visible.length)).replace('{total}', format(records.length));
+  const tableBody = byId('stock-rows');
+  tableBody.replaceChildren();
+  for (const {record, onHand, available, reorder} of visible) {
+    const row = tableBody.insertRow();
+    const sku = document.createElement('th');
+    sku.scope = 'row';
+    sku.textContent = record.sku;
+    row.append(sku);
+    row.insertCell().textContent = label(record);
+    [onHand, record.open, available, record.min].forEach((value, index) => {
+      const cell = row.insertCell();
+      cell.classList.add('num');
+      if (index === 2) cell.classList.add('available');
+      if (value < 0) cell.classList.add('negative');
+      cell.textContent = format(value);
+    });
+    row.insertCell().append(stockStatus(reorder));
+  }
+  if (!visible.length) {
+    const cell = tableBody.insertRow().insertCell();
+    cell.colSpan = 7;
+    cell.textContent = t('empty');
+  }
+}
+
+function readForm() {
+  const invalid = fields.find(input => !input.validity.valid);
+  if (invalid) return {error:'invalid', field:invalid};
+  const quantities = Object.fromEntries(fields.map(input => [input.id, input.valueAsNumber]));
+  if (quantities.shipped > quantities.opening + quantities.received) {
+    return {error:'overship', field:byId('shipped')};
+  }
+  return {quantities};
+}
+
+function renderPreview() {
+  const {quantities} = readForm();
+  const output = quantities && calculate(quantities);
+  byId('preview-note').textContent = t(output ? 'previewNote' : 'previewInvalid');
+  byId('preview-stock').textContent = output ? format(output.onHand) : t('pending');
+  byId('preview-available').textContent = output ? format(output.available) : t('pending');
+  byId('preview-available').classList.toggle('negative', Boolean(output && output.available < 0));
+  byId('preview-state').replaceChildren(output ? stockStatus(output.reorder) : t('pending'));
+}
+
+function renderFeedback() {
+  const feedback = byId('feedback');
+  feedback.textContent = message ? t(message) : '';
+  feedback.classList.toggle('error', message === 'invalid' || message === 'overship');
+}
+
+function clearFeedback() {
+  message = '';
+  fields.forEach(input => input.removeAttribute('aria-invalid'));
+  renderFeedback();
+}
+
+function fillForm() {
+  fields.forEach(input => { input.value = records[selected][input.id]; });
+  clearFeedback();
+  renderPreview();
+}
+
+function translate() {
+  document.documentElement.lang = language;
+  document.title = t('title');
+  document.querySelectorAll('[data-text]').forEach(node => { node.textContent = t(node.dataset.text); });
+  document.querySelectorAll('[data-aria]').forEach(node => { node.setAttribute('aria-label', t(node.dataset.aria)); });
+  document.querySelectorAll('[data-lang]').forEach(button => { button.setAttribute('aria-pressed', button.dataset.lang === language); });
+  picker.replaceChildren(...records.map((record, index) => new Option(`${record.sku} · ${label(record)}`, String(index))));
+  picker.value = selected;
+  renderOverview();
+  renderPreview();
+  renderFeedback();
+}
+
+function download(filename, contents, type) {
+  const url = URL.createObjectURL(new Blob([contents], {type}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function csvLines(rows, separator) {
+  return rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(separator)).join('\r\n') + '\r\n';
+}
+
+for (const button of document.querySelectorAll('[data-lang]')) {
+  button.addEventListener('click', () => { language = button.dataset.lang; translate(); });
+}
+const viewButtons = [...document.querySelectorAll('[data-view]')];
+const pages = [...document.querySelectorAll('[data-page]')];
+for (const button of viewButtons) {
+  button.addEventListener('click', () => {
+    viewButtons.forEach(view => view.setAttribute('aria-pressed', view === button));
+    pages.forEach(page => { page.hidden = page.id !== button.dataset.view; });
+  });
+}
+const filterButtons = [...document.querySelectorAll('[data-filter]')];
+for (const button of filterButtons) {
+  button.addEventListener('click', () => {
+    filter = button.dataset.filter;
+    filterButtons.forEach(option => option.setAttribute('aria-pressed', option === button));
+    renderOverview();
+  });
+}
+picker.addEventListener('change', () => { selected = Number(picker.value); fillForm(); });
+for (const input of fields) {
+  input.addEventListener('input', () => { clearFeedback(); renderPreview(); });
+}
+byId('record-form').addEventListener('submit', event => {
+  event.preventDefault();
+  clearFeedback();
+  const {quantities, error, field} = readForm();
+  if (error) {
+    message = error;
+    field.setAttribute('aria-invalid', 'true');
+    field.focus();
+  } else {
+    Object.assign(records[selected], quantities);
+    message = 'saved';
+    renderOverview();
+  }
+  renderFeedback();
+});
+byId('download').addEventListener('click', () => {
+  const header = ['sku','item',...quantityKeys,'onHand','available','state'].map(t);
+  const rows = records.map(record => {
+    const {onHand, available, reorder} = calculate(record);
+    return [record.sku,label(record),...quantityKeys.map(key => record[key]),onHand,available,t(reorder ? 'reorder' : 'ok')];
+  });
+  const german = language === 'de';
+  download(german ? 'bestand-ergebnis.csv' : 'inventory-result.csv', '\uFEFF' + csvLines([header,...rows], german ? ';' : ','), 'text/csv;charset=utf-8');
+});
+byId('download-sample').addEventListener('click', () => {
+  const header = ['SKU','Item_EN','Item_DE','Opening','Received','Shipped','OpenOrders','ReorderPoint'];
+  const sample = [header,...seed].map(row => row.join(',')).join('\r\n') + '\r\n';
+  download('beispiel.csv', sample, 'text/csv;charset=utf-8');
+});
+byId('download-vba').addEventListener('click', () => {
+  download('makro.bas', source.replace(/\n/g, '\r\n'), 'text/plain');
+});
+byId('code-text').textContent = source;
+fillForm();
+translate();
+</script>
+</body>
+</html>
